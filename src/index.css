@@ -155,5 +155,21 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--primary-coral);
   cursor: pointer;
   box-shadow: var(--clay-shadow);
-  border: none;
+}
+
+/* Gamification Animations */
+@keyframes fadeIn {
+  from { opacity: 0; background-color: rgba(0,0,0,0); }
+  to { opacity: 1; background-color: rgba(0,0,0,0.7); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes spinPulse {
+  0% { transform: scale(1) rotate(0deg); opacity: 0.8; }
+  50% { transform: scale(1.1) rotate(180deg); opacity: 1; }
+  100% { transform: scale(1) rotate(360deg); opacity: 0.8; }
 }

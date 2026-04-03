@@ -1,9 +1,15 @@
 import { useTheme } from '../context/ThemeContext';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, XP_THRESHOLDS } from '../context/AuthContext';
 
 export default function Navbar() {
   const { dark, toggleTheme } = useTheme();
   const { isAuthenticated, currentUser, logoutSession, toggleAuthModal } = useAuth();
+
+  const getNextThreshold = () => {
+    if (!currentUser) return 0;
+    const currentLvl = currentUser.level || 1;
+    return XP_THRESHOLDS[currentLvl] || 'MAX';
+  };
 
   return (
     <nav className="navbar" style={styles.navbar}>
@@ -27,6 +33,11 @@ export default function Navbar() {
 
         {isAuthenticated ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            {/* Gamification Badge */}
+            <span className="clay-badge" style={{ backgroundColor: 'var(--primary-amber)', padding: '5px 12px', fontSize: '0.85rem' }}>
+              🔥 Lv. {currentUser?.level} ({currentUser?.xp} / {getNextThreshold()} XP)
+            </span>
+            
             <span style={{ fontWeight: '600' }}>Hey, {currentUser?.name}!</span>
             <button className="clay-btn" onClick={logoutSession} style={{ padding: '8px 16px', fontSize: '0.9rem', background: '#6B3FA0' }}>
               Logout

@@ -6,9 +6,10 @@ import ProgressRing from '../components/ProgressRing';
 import { useAuth } from '../context/AuthContext';
 import { useMealHistory } from '../hooks/useMealHistory';
 import { authAPI } from '../services/api';
+import LevelUpModal from '../components/LevelUpModal';
 
 export default function Home() {
-  const { isAuthenticated, currentUser } = useAuth();
+  const { isAuthenticated, currentUser, addXp } = useAuth();
   const { todayMeals, todayCalories, addMeal, deleteMeal } = useMealHistory();
 
   const [image, setImage] = useState(null);
@@ -78,7 +79,12 @@ export default function Home() {
       alert("Please login first to save meals!");
       return;
     }
+    
+    // Save to Meal History Database
     addMeal(result, multiplier);
+    
+    // Trigger Gamification Logic (50 XP Per Log)
+    addXp(50);
     
     // Reset scanner UI after logging successfully
     setResult(null);
@@ -292,6 +298,8 @@ export default function Home() {
         onClose={() => setIsCameraOpen(false)} 
         onCapture={handleCapture}
       />
+
+      <LevelUpModal />
     </div>
   );
 }
