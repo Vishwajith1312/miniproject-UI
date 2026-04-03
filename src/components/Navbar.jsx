@@ -1,7 +1,9 @@
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
   const { dark, toggleTheme } = useTheme();
+  const { isAuthenticated, currentUser, logoutSession, toggleAuthModal } = useAuth();
 
   return (
     <nav className="navbar" style={styles.navbar}>
@@ -22,9 +24,19 @@ export default function Navbar() {
         >
           {dark ? '☀️' : '🌙'}
         </button>
-        <button className="clay-btn" style={{ padding: '8px 16px', fontSize: '0.9rem' }}>
-          Get Started
-        </button>
+
+        {isAuthenticated ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+            <span style={{ fontWeight: '600' }}>Hey, {currentUser?.name}!</span>
+            <button className="clay-btn" onClick={logoutSession} style={{ padding: '8px 16px', fontSize: '0.9rem', background: '#6B3FA0' }}>
+              Logout
+            </button>
+          </div>
+        ) : (
+          <button className="clay-btn" onClick={() => toggleAuthModal(true)} style={{ padding: '8px 16px', fontSize: '0.9rem' }}>
+            Get Started
+          </button>
+        )}
       </div>
     </nav>
   );
