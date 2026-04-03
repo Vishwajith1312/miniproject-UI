@@ -2,9 +2,15 @@ import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import CameraModal from '../components/CameraModal';
 import PortionSlider from '../components/PortionSlider';
+import ProgressRing from '../components/ProgressRing';
+import { useAuth } from '../context/AuthContext';
+import { useMealHistory } from '../hooks/useMealHistory';
 import { authAPI } from '../services/api';
 
 export default function Home() {
+  const { isAuthenticated, currentUser } = useAuth();
+  const { todayMeals, todayCalories, addMeal, deleteMeal } = useMealHistory();
+
   const [image, setImage] = useState(null);
   const [result, setResult] = useState(null); // baseNutrition object
   const [multiplier, setMultiplier] = useState(1.0);
@@ -32,20 +38,16 @@ export default function Home() {
     queue.push({ type, payload, timestamp: Date.now() });
     localStorage.setItem('nutrisnap-offline-queue', JSON.stringify(queue));
     alert('You are currently offline. Your meal data has been securely saved locally and will automatically sync and analyze once the internet connection is restored!');
-    
-    // Clear UI state to let them scan again
     setImage(null);
     setSearchQuery('');
   };
 
   const analyzePayload = async (type, payload) => {
-    // 1. Check Connectivity
     if (!navigator.onLine) {
       deferPayloadOffline(type, payload);
       return;
     }
 
-    // 2. Perform Analysis
     setIsAnalyzing(true);
     setResult(null);
 
@@ -58,18 +60,31 @@ export default function Home() {
       }
       setResult(data);
       setMultiplier(1.0);
-      setSearchQuery(''); // clear query if successful
+      setSearchQuery('');
     } catch (err) {
       if (err.message === 'AI_UNCERTAINTY') {
         alert("We couldn't quite identify that food cleanly! Please type out what you ate instead.");
         setMode('search');
-        // keep image visible for reference if we were scanning
       } else {
         alert(`Analysis Failed: ${err.message}`);
       }
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleSaveToDiary = () => {
+    if (!isAuthenticated) {
+      alert("Please login first to save meals!");
+      return;
+    }
+    addMeal(result, multiplier);
+    
+    // Reset scanner UI after logging successfully
+    setResult(null);
+    setImage(null);
+    setSearchQuery('');
+    setMultiplier(1.0);
   };
 
   const chartData = result ? [
@@ -80,20 +95,70 @@ export default function Home() {
 
   return (
     <div style={styles.container}>
-      {/* HERO SECTION */}
+      
+      {/* HEADER RENDERING: DASHBOARD vs. HERO */}
       {!result && !image && !isAnalyzing && (
-        <section style={styles.heroSection}>
-          <div className="glass-card" style={styles.heroContent}>
-            <h1 style={{ fontSize: '3rem', margin: '0 0 20px 0' }}>
-              Eat Better,<br/>
-              <span className="text-gradient">Feel Better</span>
-            </h1>
-            <p style={{ fontSize: '1.2rem', marginBottom: '30px' }}>
-              AI-powered nutrition tracking made simple
-            </p>
-          </div>
-        </section>
+        <>
+          {isAuthenticated ? (
+            <section className="glass-card" style={styles.dashboardCard}>
+              <div style={styles.dashboardGrid}>
+                
+                {/* Visual Ring */}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <h3 style={{ margin: '0 0 10px 0', opacity: 0.8 }}>Daily Intake</h3>
+                  <ProgressRing current={todayCalories} max={2000} size={180} />
+                </div>
+
+                {/* Vertical Divider (Desktop) */}
+                <div style={styles.vDivider}></div>
+
+                {/* Logged Meals List */}
+                <div style={styles.mealListContainer}>
+                  <h3 style={{ margin: '0 0 15px 0', opacity: 0.8 }}>Today's Log ({todayMeals.length})</h3>
+                  
+                  {todayMeals.length === 0 ? (
+                    <p style={{ opacity: 0.6, fontStyle: 'italic' }}>Nothing logged yet! Scan a meal below to start.</p>
+                  ) : (
+                    <div style={styles.mealListScroll}>
+                      {todayMeals.map(meal => (
+                        <div key={meal.id} className="glass-panel" style={styles.mealListItem}>
+                          <div>
+                            <p style={{ margin: 0, fontWeight: 'bold' }}>{meal.title}</p>
+                            <p style={{ margin: '4px 0 0', fontSize: '0.8rem', opacity: 0.8 }}>
+                              {meal.protein}g P · {meal.carbs}g C · {meal.fat}g F
+                            </p>
+                          </div>
+                          
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                            <span className="clay-badge" style={{ padding: '0 10px', height: '24px', fontSize: '0.8rem', backgroundColor: 'var(--primary-coral)' }}>
+                              {meal.calories} kcal
+                            </span>
+                            <button onClick={()=>deleteMeal(meal.id)} style={styles.deleteBtn}>✕</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+              </div>
+            </section>
+          ) : (
+            <section style={styles.heroSection}>
+              <div className="glass-card" style={styles.heroContent}>
+                <h1 style={{ fontSize: '3rem', margin: '0 0 20px 0' }}>
+                  Eat Better,<br/>
+                  <span className="text-gradient">Feel Better</span>
+                </h1>
+                <p style={{ fontSize: '1.2rem', marginBottom: '30px' }}>
+                  AI-powered nutrition tracking made simple
+                </p>
+              </div>
+            </section>
+          )}
+        </>
       )}
+
 
       {/* INPUT SECTION */}
       <section className="glass-panel" style={styles.scanSection}>
@@ -154,7 +219,6 @@ export default function Home() {
           </div>
         ) : (
           <form style={styles.searchBox} onSubmit={handleSearch}>
-            {/* If there is an image referenced from a failed scan, show it small */}
             {image && (
               <div style={{ textAlign: 'center', marginBottom: '10px' }}>
                 <img src={image} style={{ width: '100px', borderRadius: '10px' }} alt="Reference" />
@@ -176,7 +240,6 @@ export default function Home() {
           </form>
         )}
 
-        {/* LOADING STATE */}
         {isAnalyzing && (
           <div style={{ padding: '20px', textAlign: 'center' }}>
             <h3 className="text-gradient">🤖 AI is analyzing your food...</h3>
@@ -216,7 +279,7 @@ export default function Home() {
               onMultiplierChange={(val) => setMultiplier(val)} 
             />
 
-            <button className="clay-btn" style={{ width: '100%', marginTop: '20px', background: '#6B3FA0' }}>
+            <button onClick={handleSaveToDiary} className="clay-btn" style={{ width: '100%', marginTop: '20px', background: '#6B3FA0' }}>
               Save to Diary
             </button>
           </div>
@@ -253,6 +316,61 @@ const styles = {
   heroContent: {
     maxWidth: '600px',
     textAlign: 'center'
+  },
+  dashboardCard: {
+    width: '100%',
+    maxWidth: '900px',
+    margin: '20px 0',
+    padding: '30px'
+  },
+  dashboardGrid: {
+    display: 'flex',
+    gap: '30px',
+    flexWrap: 'wrap',
+    justifyContent: 'space-around',
+    alignItems: 'center'
+  },
+  vDivider: {
+    width: '1px',
+    height: '180px',
+    background: 'var(--border)',
+    opacity: 0.5,
+    '@media (max-width: 768px)': {
+      display: 'none'
+    }
+  },
+  mealListContainer: {
+    flex: 1,
+    minWidth: '300px',
+    maxWidth: '450px',
+    display: 'flex',
+    flexDirection: 'column'
+  },
+  mealListScroll: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+    maxHeight: '200px',
+    overflowY: 'auto',
+    paddingRight: '10px'
+  },
+  mealListItem: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '12px 15px',
+    borderBottom: 'none'
+  },
+  deleteBtn: {
+    background: 'transparent',
+    border: 'none',
+    color: 'var(--text-muted)',
+    cursor: 'pointer',
+    fontSize: '1.2rem',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '4px'
   },
   scanSection: {
     width: '100%',
