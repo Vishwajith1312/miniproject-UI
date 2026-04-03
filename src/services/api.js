@@ -40,22 +40,30 @@ export const authAPI = {
   },
 
   scanImage: async (base64Uri) => {
-    await delay(1500); // Simulate ML processing lag
-    if (base64Uri) {
-      // 10% chance to simulate AI failure / uncertainty
-      if (Math.random() < 0.1) {
-        throw new Error('AI_UNCERTAINTY');
-      }
-
-      return {
-        title: 'Identified Dish',
-        calories: Math.floor(Math.random()*400)+150,
-        protein: Math.floor(Math.random()*30),
-        carbs: Math.floor(Math.random()*50),
-        fat: Math.floor(Math.random()*25)
-      };
+    if (!base64Uri) throw new Error('No Image Payload');
+    
+    // Relay direct to our Express Server
+    const response = await fetch('/api/scan', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ image: base64Uri })
+    });
+    
+    if (!response.ok) {
+      throw new Error('AI_UNCERTAINTY');
     }
-    throw new Error('No Image Payload');
+
+    const data = await response.json();
+    
+    return {
+      title: data.name || 'Identified Dish',
+      calories: data.calories || 0,
+      protein: data.protein || 0,
+      carbs: data.carbs || 0,
+      fat: data.fat || 0
+    };
   },
 
   searchFood: async (query) => {

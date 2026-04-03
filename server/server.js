@@ -3,15 +3,19 @@ import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
+import { OpenAI } from 'openai';
+
 // Load environment variables
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
+// Middleware (Need high size limit for base64 strings)
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 // Database Connection
 mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
@@ -21,6 +25,41 @@ mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopol
 // Test Endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'NutriSnap Backend is Live!' });
+});
+
+// AI Vision Endpoint
+app.post('/api/scan', async (req, res) => {
+  try {
+    const { image } = req.body;
+    if (!image) return res.status(400).json({ error: "Missing base64 image data" });
+
+    // Enforce prompt engineering targeting strict JSON format
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: "You are NutriSnap, a food classifying AI. You must return RAW JSON containing EXACTLY these keys: { name: string, calories: number, protein: number, carbs: number, fat: number, confidence: number (0-1) }. Do NOT use markdown code blocks. Guess the macros for whatever food is heavily featured in the image."
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Identify the macros in this image." },
+            { type: "image_url", image_url: { url: image } }
+          ]
+        }
+      ],
+      max_tokens: 300,
+    });
+
+    const parsedMacros = JSON.parse(response.choices[0].message.content);
+    res.status(200).json(parsedMacros);
+
+  } catch (error) {
+    console.error("OpenAI API Failure:", error);
+    res.status(500).json({ error: "AI Processing Failed" });
+  }
 });
 
 app.listen(PORT, () => {
