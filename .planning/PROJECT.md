@@ -6,6 +6,18 @@ NutriSnap is an AI-powered fitness and nutrition tracking web application. It us
 ## Core Value
 The single most important objective is to make fitness easy without hassle — allowing users to log meals with nothing more than a photo snap.
 
+## Target Audience
+- **Fitness Beginners**: Overwhelmed by MyFitnessPal and numbers.
+- **Busy Professionals**: Want to eat healthy but don't have time to barcode-scan everything or search for elements.
+- **Gym Goers**: Need macro tracking without the tedious spreadsheet feel.
+
+## Current State
+**Shipped Version:** v1.0 (Prototype MVP)  
+**Status:** App features PWA offline functionality, functional Auth bridged with Google OAuth, local memory meal tracking, abstraction ML modules intercepting `<canvas>` inputs, and a Gamified UX.
+
+## Next Milestone Goals
+(Unassigned - Awaiting v1.1 planning for true REST backend wiring)
+
 ## Requirements
 
 ### Validated
