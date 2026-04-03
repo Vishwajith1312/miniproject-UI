@@ -2,8 +2,10 @@ import express from 'express';
 import mongoose from 'mongoose';
 import cors from 'cors';
 import dotenv from 'dotenv';
-
 import { OpenAI } from 'openai';
+import OpenAI from 'openai';
+import Meal from './models/Meal.js';
+import User from './models/User.js';
 
 // Load environment variables
 dotenv.config();
@@ -25,6 +27,83 @@ mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopol
 // Test Endpoint
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'NutriSnap Backend is Live!' });
+});
+
+// Database API Routing Layer
+// GET - Retrieve all user's historical queries
+app.get('/api/meals', async (req, res) => {
+  try {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ error: "Missing identity email" });
+    
+    // Sort queries pushing newest logs forward
+    const userMeals = await Meal.find({ userEmail: email }).sort({ timestamp: -1 });
+    res.status(200).json(userMeals);
+  } catch (err) {
+    console.error("GET DB Error:", err);
+    res.status(500).json({ error: "Cloud Fetch Error" });
+  }
+});
+
+// POST - Push a new tracked visual capture
+app.post('/api/meals', async (req, res) => {
+  try {
+    const mealPayload = new Meal(req.body);
+    const savedLog = await mealPayload.save();
+    res.status(201).json(savedLog);
+  } catch (err) {
+    console.error("POST DB Error:", err);
+    res.status(500).json({ error: "Cloud Save Error" });
+  }
+});
+
+// DELETE - Safely destruct history block
+app.delete('/api/meals/:id', async (req, res) => {
+  try {
+    await Meal.findByIdAndDelete(req.params.id);
+    res.status(200).json({ success: true });
+  } catch (err) {
+    console.error("DELETE DB Error:", err);
+    res.status(500).json({ error: "Destructive Pipeline Failed" });
+  }
+});
+
+// User Settings API Routing Layer
+// GET - Retrieve specific user's daily goals and settings
+app.get('/api/user/settings', async (req, res) => {
+  try {
+    const email = req.query.email;
+    if (!email) return res.status(400).json({ error: "Missing identity email" });
+    
+    // Find settings for the user, or create default if not exists
+    let settings = await User.findOne({ email });
+    if (!settings) {
+      settings = new User({ email });
+      await settings.save();
+    }
+    res.status(200).json(settings);
+  } catch (err) {
+    console.error("GET User Settings Error:", err);
+    res.status(500).json({ error: "User fetch failed" });
+  }
+});
+
+// POST - Update or create user personal nutritional profile
+app.post('/api/user/settings', async (req, res) => {
+  try {
+    const { email, dailyCalorieGoal, proteinGoal, carbsGoal, fatGoal } = req.body;
+    if (!email) return res.status(400).json({ error: "Missing identity email" });
+    
+    const settings = await User.findOneAndUpdate(
+      { email },
+      { dailyCalorieGoal, proteinGoal, carbsGoal, fatGoal },
+      { new: true, upsert: true }
+    );
+    res.status(200).json(settings);
+  } catch (err) {
+    console.error("POST User Settings Error:", err);
+    res.status(500).json({ error: "Saving profile failed" });
+  }
 });
 
 // AI Vision Endpoint

@@ -1,45 +1,66 @@
 import { useState, useEffect } from 'react';
-
-const STORAGE_KEY = 'nutrisnap-meals';
+import { useAuth } from '../context/AuthContext';
 
 export function useMealHistory() {
   const [meals, setMeals] = useState([]);
+  const { user } = useAuth();
 
-  // Load from LocalStorage on mount
+  // Fetch strictly from Cloud DB instead of local browser memory!
   useEffect(() => {
-    const savedMeals = localStorage.getItem(STORAGE_KEY);
-    if (savedMeals) {
-      try {
-        setMeals(JSON.parse(savedMeals));
-      } catch (e) {
-        console.error('Failed to parse previous meals', e);
-      }
-    }
-  }, []);
+    if (!user || !user.email) return;
 
-  // Save to LocalStorage when meals array changes
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(meals));
-  }, [meals]);
+    fetch(`/api/meals?email=${encodeURIComponent(user.email)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.error) setMeals(data);
+      })
+      .catch(e => console.error('Failed to sync cloud meals', e));
+  }, [user]);
 
-  const addMeal = (mealObj, multiplier = 1.0) => {
-    const newMeal = {
-      id: Date.now().toString(),
-      timestamp: Date.now(),
+  const addMeal = async (mealObj, multiplier = 1.0) => {
+    if (!user) return; // Prevent logging if not signed in digitally
+
+    const newMealPayload = {
+      userEmail: user.email,
       title: mealObj.title || 'Unknown Meal',
       calories: Math.round(mealObj.calories * multiplier),
       protein: Math.round((mealObj.protein || 0) * multiplier),
       carbs: Math.round((mealObj.carbs || 0) * multiplier),
-      fat: Math.round((mealObj.fat || 0) * multiplier)
+      fat: Math.round((mealObj.fat || 0) * multiplier),
+      multiplier: multiplier,
+      timestamp: new Date()
     };
-    setMeals(prev => [newMeal, ...prev]);
+
+    // Store Optimistically on Client
+    const optimisticMeal = { _id: Date.now().toString(), ...newMealPayload };
+    setMeals(prev => [optimisticMeal, ...prev]);
+
+    // Push into MongoDB
+    try {
+      const response = await fetch('/api/meals', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(newMealPayload)
+      });
+      const savedDbRecord = await response.json();
+      
+      // Upgrade local record with true MongoDB _id quietly
+      setMeals(prev => prev.map(m => m._id === optimisticMeal._id ? savedDbRecord : m));
+    } catch(err) {
+      console.error("Cloud push failed:", err);
+      // Rollback optimistic save
+      setMeals(prev => prev.filter(m => m._id !== optimisticMeal._id));
+    }
   };
 
   const getTodayMeals = () => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     
-    return meals.filter(meal => meal.timestamp >= startOfToday.getTime());
+    // Parse MongoDB timestamp strings safely
+    return meals.filter(meal => new Date(meal.timestamp).getTime() >= startOfToday.getTime());
   };
 
   const getTodayCalories = () => {
@@ -55,8 +76,15 @@ export function useMealHistory() {
     }, { protein: 0, carbs: 0, fat: 0 });
   };
 
-  const deleteMeal = (mealId) => {
-    setMeals(prev => prev.filter(m => m.id !== mealId));
+  const deleteMeal = async (mealId) => {
+    // Determine target _id vs optimistic local id routing
+    setMeals(prev => prev.filter(m => m._id !== mealId && m.id !== mealId));
+
+    try {
+      await fetch(`/api/meals/${mealId}`, { method: 'DELETE' });
+    } catch(err) {
+      console.error("Delete sync failed", err);
+    }
   };
 
   return {

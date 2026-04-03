@@ -7,18 +7,21 @@ import { useAuth } from '../context/AuthContext';
 import { useMealHistory } from '../hooks/useMealHistory';
 import { authAPI } from '../services/api';
 import LevelUpModal from '../components/LevelUpModal';
+import SettingsModal from '../components/SettingsModal';
+import { Settings as SettingsIcon } from 'lucide-react';
 
 export default function Home() {
-  const { isAuthenticated, currentUser, addXp } = useAuth();
+  const { isAuthenticated, currentUser, addXp, userSettings } = useAuth();
   const { todayMeals, todayCalories, addMeal, deleteMeal } = useMealHistory();
 
   const [image, setImage] = useState(null);
-  const [result, setResult] = useState(null); // baseNutrition object
+  const [result, setResult] = useState(null);
   const [multiplier, setMultiplier] = useState(1.0);
   
   // View states
   const [isCameraOpen, setIsCameraOpen] = useState(false);
-  const [mode, setMode] = useState('scan'); // 'scan' | 'search'
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [mode, setMode] = useState('scan');
   const [searchQuery, setSearchQuery] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
@@ -110,9 +113,17 @@ export default function Home() {
               <div style={styles.dashboardGrid}>
                 
                 {/* Visual Ring */}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                  <h3 style={{ margin: '0 0 10px 0', opacity: 0.8 }}>Daily Intake</h3>
-                  <ProgressRing current={todayCalories} max={2000} size={180} />
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', marginBottom: '10px' }}>
+                    <h3 style={{ margin: 0, opacity: 0.8 }}>Daily Intake</h3>
+                    <button 
+                      onClick={() => setIsSettingsOpen(true)}
+                      style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                    >
+                      <SettingsIcon size={20} />
+                    </button>
+                  </div>
+                  <ProgressRing current={todayCalories} max={userSettings.dailyCalorieGoal} size={180} />
                 </div>
 
                 {/* Vertical Divider (Desktop) */}
@@ -300,6 +311,10 @@ export default function Home() {
       />
 
       <LevelUpModal />
+      <SettingsModal 
+        isOpen={isSettingsOpen} 
+        onClose={() => setIsSettingsOpen(false)} 
+      />
     </div>
   );
 }

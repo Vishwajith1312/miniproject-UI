@@ -9,27 +9,39 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
+  // Settings State
+  const [userSettings, setUserSettings] = useState({
+    dailyCalorieGoal: 2000,
+    proteinGoal: 150,
+    carbsGoal: 200,
+    fatGoal: 70
+  });
+  
   // Gamification Flags
   const [justLeveledUp, setJustLeveledUp] = useState(false);
 
+  // Initial Sync from Backend and Local
   useEffect(() => {
-    // Load session from persistence
     const savedToken = localStorage.getItem('nutrisnap-token');
     const savedUser = localStorage.getItem('nutrisnap-user');
     
     if (savedToken && savedUser) {
       setToken(savedToken);
-      try {
-        setCurrentUser(JSON.parse(savedUser));
-      } catch (e) {
-        console.error('Failed to parse user profile', e);
-      }
+      const user = JSON.parse(savedUser);
+      setCurrentUser(user);
+      
+      // Fetch fresh settings from cloud
+      fetch(`/api/user/settings?email=${encodeURIComponent(user.email)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.error) setUserSettings(data);
+        })
+        .catch(err => console.error('Settings Sync Error:', err));
     }
   }, []);
 
   const loginSession = (jwtToken, userProfile) => {
     setToken(jwtToken);
-    // Initialize gamification elements if missing
     const enrichedUser = {
       ...userProfile,
       xp: userProfile.xp || 0,
@@ -38,7 +50,37 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(enrichedUser);
     localStorage.setItem('nutrisnap-token', jwtToken);
     localStorage.setItem('nutrisnap-user', JSON.stringify(enrichedUser));
+    
+    // Fetch settings on login
+    fetch(`/api/user/settings?email=${encodeURIComponent(enrichedUser.email)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (!data.error) setUserSettings(data);
+      });
+
     setIsAuthModalOpen(false);
+  };
+
+  const updateUserSettings = async (newSettings) => {
+    if (!currentUser) return;
+    
+    // Optimistic Update
+    const prevSettings = { ...userSettings };
+    setUserSettings(prev => ({ ...prev, ...newSettings }));
+
+    try {
+      const response = await fetch('/api/user/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: currentUser.email, ...newSettings })
+      });
+      const data = await response.json();
+      if (data.error) throw new Error(data.error);
+      setUserSettings(data);
+    } catch (err) {
+      console.error('Settings Update Failed:', err);
+      setUserSettings(prevSettings); // Rollback
+    }
   };
 
   const logoutSession = () => {
@@ -93,7 +135,9 @@ export const AuthProvider = ({ children }) => {
       toggleAuthModal,
       addXp,
       justLeveledUp,
-      clearLevelUp
+      clearLevelUp,
+      userSettings,
+      updateUserSettings
     }}>
       {children}
     </AuthContext.Provider>
