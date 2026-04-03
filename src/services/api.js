@@ -37,5 +37,38 @@ export const authAPI = {
       };
     }
     throw new Error('Invalid Google Token');
+  },
+
+  scanImage: async (base64Uri) => {
+    await delay(1500); // Simulate ML processing lag
+    if (base64Uri) {
+      // 10% chance to simulate AI failure / uncertainty
+      if (Math.random() < 0.1) {
+        throw new Error('AI_UNCERTAINTY');
+      }
+
+      return {
+        title: 'Identified Dish',
+        calories: Math.floor(Math.random()*400)+150,
+        protein: Math.floor(Math.random()*30),
+        carbs: Math.floor(Math.random()*50),
+        fat: Math.floor(Math.random()*25)
+      };
+    }
+    throw new Error('No Image Payload');
+  },
+
+  searchFood: async (query) => {
+    await delay(600); // Simulate NLP dictionary search
+    if (query && query.trim().length > 0) {
+      return {
+        title: query,
+        calories: Math.floor(Math.random()*300)+100,
+        protein: Math.floor(Math.random()*20),
+        carbs: Math.floor(Math.random()*40),
+        fat: Math.floor(Math.random()*15)
+      };
+    }
+    throw new Error('Invalid query string');
   }
 };

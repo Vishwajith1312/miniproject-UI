@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import CameraModal from '../components/CameraModal';
 import PortionSlider from '../components/PortionSlider';
+import { authAPI } from '../services/api';
 
 export default function Home() {
   const [image, setImage] = useState(null);
@@ -12,30 +13,62 @@ export default function Home() {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [mode, setMode] = useState('scan'); // 'scan' | 'search'
   const [searchQuery, setSearchQuery] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const handleCapture = (dataUrl) => {
+  const handleCapture = async (dataUrl) => {
     setImage(dataUrl);
-    // Automatically trigger mock analysis
-    handleAnalyze();
+    await analyzePayload('image', dataUrl);
   };
 
-  const handleAnalyze = () => {
-    // Mock Data simulating AI analysis for Phase 3
-    const data = {
-      calories: Math.floor(Math.random()*300)+150,
-      protein: Math.floor(Math.random()*20),
-      carbs: Math.floor(Math.random()*60),
-      fat: Math.floor(Math.random()*20)
-    };
-    setResult(data);
-    setMultiplier(1.0); // Reset multiplier
-  };
-
-  const handleSearch = (e) => {
+  const handleSearch = async (e) => {
     e.preventDefault();
     if(searchQuery.trim().length > 0) {
-      handleAnalyze(); // Mock triggering backend text search
-      setSearchQuery('');
+      await analyzePayload('text', searchQuery);
+    }
+  };
+
+  const deferPayloadOffline = (type, payload) => {
+    const queue = JSON.parse(localStorage.getItem('nutrisnap-offline-queue') || '[]');
+    queue.push({ type, payload, timestamp: Date.now() });
+    localStorage.setItem('nutrisnap-offline-queue', JSON.stringify(queue));
+    alert('You are currently offline. Your meal data has been securely saved locally and will automatically sync and analyze once the internet connection is restored!');
+    
+    // Clear UI state to let them scan again
+    setImage(null);
+    setSearchQuery('');
+  };
+
+  const analyzePayload = async (type, payload) => {
+    // 1. Check Connectivity
+    if (!navigator.onLine) {
+      deferPayloadOffline(type, payload);
+      return;
+    }
+
+    // 2. Perform Analysis
+    setIsAnalyzing(true);
+    setResult(null);
+
+    try {
+      let data;
+      if (type === 'image') {
+        data = await authAPI.scanImage(payload);
+      } else {
+        data = await authAPI.searchFood(payload);
+      }
+      setResult(data);
+      setMultiplier(1.0);
+      setSearchQuery(''); // clear query if successful
+    } catch (err) {
+      if (err.message === 'AI_UNCERTAINTY') {
+        alert("We couldn't quite identify that food cleanly! Please type out what you ate instead.");
+        setMode('search');
+        // keep image visible for reference if we were scanning
+      } else {
+        alert(`Analysis Failed: ${err.message}`);
+      }
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -48,7 +81,7 @@ export default function Home() {
   return (
     <div style={styles.container}>
       {/* HERO SECTION */}
-      {!result && !image && (
+      {!result && !image && !isAnalyzing && (
         <section style={styles.heroSection}>
           <div className="glass-card" style={styles.heroContent}>
             <h1 style={{ fontSize: '3rem', margin: '0 0 20px 0' }}>
@@ -69,13 +102,13 @@ export default function Home() {
         <div style={styles.segmentedControl}>
           <button 
             style={{ ...styles.segmentBtn, background: mode === 'scan' ? 'var(--glass-border)' : 'transparent' }}
-            onClick={() => { setMode('scan'); setImage(null); setResult(null); }}
+            onClick={() => { setMode('scan'); }}
           >
             📸 Scan
           </button>
           <button 
             style={{ ...styles.segmentBtn, background: mode === 'search' ? 'var(--glass-border)' : 'transparent' }}
-            onClick={() => { setMode('search'); setImage(null); setResult(null); }}
+            onClick={() => { setMode('search'); }}
           >
             🔍 Search
           </button>
@@ -85,18 +118,20 @@ export default function Home() {
           <div style={styles.actionsBox}>
             {image ? (
               <div style={{ position: 'relative', width: '100%', maxWidth: '400px' }}>
-                <img src={image} style={styles.previewImage} alt="Food captured" />
-                <button 
-                  className="clay-btn" 
-                  style={{ position: 'absolute', top: 10, right: 10, padding: '5px 10px', fontSize: '0.8rem' }}
-                  onClick={() => { setImage(null); setResult(null); }}
-                >
-                  Clear
-                </button>
+                <img src={image} style={{ ...styles.previewImage, filter: isAnalyzing ? 'blur(4px)' : 'none' }} alt="Food captured" />
+                {!isAnalyzing && (
+                  <button 
+                    className="clay-btn" 
+                    style={{ position: 'absolute', top: 10, right: 10, padding: '5px 10px', fontSize: '0.8rem' }}
+                    onClick={() => { setImage(null); setResult(null); }}
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             ) : (
               <div style={{ display: 'flex', gap: '20px', flexDirection: 'column', width: '100%', maxWidth: '300px' }}>
-                <button className="clay-btn" style={{ padding: '20px', fontSize: '1.2rem' }} onClick={() => setIsCameraOpen(true)}>
+                <button className="clay-btn" disabled={isAnalyzing} style={{ padding: '20px', fontSize: '1.2rem' }} onClick={() => setIsCameraOpen(true)}>
                   Take Photo
                 </button>
                 
@@ -106,6 +141,7 @@ export default function Home() {
                     type="file" 
                     accept="image/*"
                     style={{ display: 'none' }}
+                    disabled={isAnalyzing}
                     onChange={(e)=>{
                       if(e.target.files && e.target.files[0]) {
                         handleCapture(URL.createObjectURL(e.target.files[0]));
@@ -118,21 +154,39 @@ export default function Home() {
           </div>
         ) : (
           <form style={styles.searchBox} onSubmit={handleSearch}>
+            {/* If there is an image referenced from a failed scan, show it small */}
+            {image && (
+              <div style={{ textAlign: 'center', marginBottom: '10px' }}>
+                <img src={image} style={{ width: '100px', borderRadius: '10px' }} alt="Reference" />
+                <button type="button" onClick={()=>setImage(null)} style={{ display: 'block', margin: '5px auto', background: 'transparent', border: 'none', color: '#FF6B5A', cursor: 'pointer' }}>Remove Image</button>
+              </div>
+            )}
+
             <input 
               type="text" 
               placeholder="e.g., 2 Scrambled Eggs..." 
               style={styles.searchInput}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              disabled={isAnalyzing}
             />
-            <button type="submit" className="clay-btn" style={{ background: '#3ECFA0' }}>Log Food</button>
+            <button type="submit" className="clay-btn" disabled={isAnalyzing || !searchQuery.trim()} style={{ background: '#3ECFA0' }}>
+              {isAnalyzing ? 'Searching API...' : 'Log Food'}
+            </button>
           </form>
         )}
 
+        {/* LOADING STATE */}
+        {isAnalyzing && (
+          <div style={{ padding: '20px', textAlign: 'center' }}>
+            <h3 className="text-gradient">🤖 AI is analyzing your food...</h3>
+          </div>
+        )}
+
         {/* RESULTS Glass Card */}
-        {result && (
+        {result && !isAnalyzing && (
           <div className="glass-card" style={styles.resultsCard}>
-            <h3 className="text-gradient">Nutrition Info</h3>
+            <h3 className="text-gradient">{result.title}</h3>
             
             <div style={{ display: 'flex', justifyContent: 'space-around', margin: '20px 0' }}>
               <div className="clay-badge" style={{ backgroundColor: '#FF6B5A', width: 'auto', padding: '0 15px' }}>
@@ -239,7 +293,8 @@ const styles = {
   previewImage: {
     width: '100%',
     borderRadius: '16px',
-    objectFit: 'cover'
+    objectFit: 'cover',
+    transition: 'filter 0.3s'
   },
   searchBox: {
     display: 'flex',
