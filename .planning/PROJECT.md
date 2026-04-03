@@ -11,12 +11,14 @@ The single most important objective is to make fitness easy without hassle — a
 - **Busy Professionals**: Want to eat healthy but don't have time to barcode-scan everything or search for elements.
 - **Gym Goers**: Need macro tracking without the tedious spreadsheet feel.
 
-## Current State
-**Shipped Version:** v1.0 (Prototype MVP)  
-**Status:** App features PWA offline functionality, functional Auth bridged with Google OAuth, local memory meal tracking, abstraction ML modules intercepting `<canvas>` inputs, and a Gamified UX.
+## Current Milestone: v1.1 Fullstack Integration
 
-## Next Milestone Goals
-(Unassigned - Awaiting v1.1 planning for true REST backend wiring)
+**Goal:** Transform the frontend prototype into a production-grade application by wiring it to a Node.js Express backend, a MongoDB cloud database, and replacing mock calculations with the OpenAI Vision API.
+
+**Target features:**
+- Cloud Database Migration (Express.js / MongoDB)
+- Real Vision AI Integration (OpenAI API)
+- User Profile Settings UI
 
 ## Requirements
 
