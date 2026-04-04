@@ -11,14 +11,26 @@ The single most important objective is to make fitness easy without hassle — a
 - **Busy Professionals**: Want to eat healthy but don't have time to barcode-scan everything or search for elements.
 - **Gym Goers**: Need macro tracking without the tedious spreadsheet feel.
 
-## Current Milestone: v1.1 Fullstack Integration
+## Current Milestone: Unassigned
 
-**Goal:** Transform the frontend prototype into a production-grade application by wiring it to a Node.js Express backend, a MongoDB cloud database, and replacing mock calculations with the OpenAI Vision API.
+**Goal:** (Awaiting next cycle planning)
 
 **Target features:**
-- Cloud Database Migration (Express.js / MongoDB)
-- Real Vision AI Integration (OpenAI API)
-- User Profile Settings UI
+- (TBD)
+
+## Evolution
+<details>
+<summary>Shipped Version: v1.1 (Fullstack Integration)</summary>
+
+**Status:** App features a Node.js Express backend connected to MongoDB Atlas. Vision AI is powered by OpenAI's `gpt-4o-mini` API.
+**Achievements:** Real macro scanning, cloud-synced meal history, and user settings for dietary targets.
+</details>
+
+<details>
+<summary>Shipped Version: v1.0 (MVP Prototype)</summary>
+
+**Status:** App features PWA offline functionality, functional Auth bridged with Google OAuth, local memory meal tracking, abstraction ML modules intercepting `<canvas>` inputs, and a Gamified UX.
+</details>
 
 ## Requirements
 
