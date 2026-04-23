@@ -30,6 +30,11 @@ const mealSchema = new mongoose.Schema({
     type: Number,
     default: 1
   },
+  category: {
+    type: String,
+    enum: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'],
+    default: 'Snacks'
+  },
   timestamp: {
     type: Date,
     default: Date.now

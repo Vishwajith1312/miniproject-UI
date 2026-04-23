@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 
 export function useMealHistory() {
   const [meals, setMeals] = useState([]);
-  const { user } = useAuth();
+  const { currentUser: user } = useAuth();
 
   // Fetch strictly from Cloud DB instead of local browser memory!
   useEffect(() => {
@@ -27,6 +27,7 @@ export function useMealHistory() {
       protein: Math.round((mealObj.protein || 0) * multiplier),
       carbs: Math.round((mealObj.carbs || 0) * multiplier),
       fat: Math.round((mealObj.fat || 0) * multiplier),
+      category: mealObj.category || 'Snacks',
       multiplier: multiplier,
       timestamp: new Date()
     };

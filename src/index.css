@@ -1,12 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,700;0,800;0,900;1,900&family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap');
 
 :root {
   /* Sunset Botanica Theme - Light Mode */
   --primary-coral: #FF6B5A;
+  --primary-coral-rgb: 255, 107, 90;
   --primary-amber: #FFB347;
+  --primary-amber-rgb: 255, 179, 71;
   --accent-mint: #3ECFA0;
+  --accent-mint-rgb: 62, 207, 160;
   --accent-violet: #6B3FA0;
+  --accent-violet-rgb: 107, 63, 160;
   --gold: #F5C542;
+  --gold-rgb: 245, 197, 66;
   
   --bg: #FFF8F0; /* Warm Ivory */
   --text: #332B29;
@@ -114,6 +119,40 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
 }
 
+.clay-chip {
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--glass-border);
+  border-radius: 30px;
+  padding: 4px 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--glass-shadow);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+.clay-chip:hover {
+  transform: translateY(-2px);
+}
+
+.xp-bar-container {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(0,0,0,0.05);
+}
+
+.xp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary-coral), var(--primary-amber));
+  transition: width 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
 .text-gradient {
   background: linear-gradient(135deg, var(--primary-coral), var(--primary-amber));
   background-clip: text;
@@ -168,8 +207,47 @@ h1, h2, h3, h4, h5, h6 {
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes spinPulse {
-  0% { transform: scale(1) rotate(0deg); opacity: 0.8; }
-  50% { transform: scale(1.1) rotate(180deg); opacity: 1; }
-  100% { transform: scale(1) rotate(360deg); opacity: 0.8; }
+
+/* Animation Utilities */
+.fade-in {
+  animation: fadeIn 0.5s ease forwards;
+}
+
+.pop-in {
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.hover-lift {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.subtle-pulse:hover {
+  animation: subtlePulse 2s infinite;
+}
+
+@keyframes subtlePulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+/* Shimmer/Shiny Text Animation */
+@keyframes shine {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.shiny-text {
+  animation: shine 3s infinite linear;
+}
+
+/* Grid Background Styles */
+.grid-background-container {
+  mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
+  -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 90%);
 }

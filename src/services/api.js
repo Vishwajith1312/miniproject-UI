@@ -1,6 +1,6 @@
 /**
- * Mock API services for Auth Phase
- * This stubs the REST API requests for Phase 2 before backend is fully active.
+ * API services for NutriSnap
+ * Handles Authentication, Image Scanning, and Food Search.
  */
 
 const delay = (ms) => new Promise(res => setTimeout(res, ms));
@@ -67,16 +67,27 @@ export const authAPI = {
   },
 
   searchFood: async (query) => {
-    await delay(600); // Simulate NLP dictionary search
-    if (query && query.trim().length > 0) {
-      return {
-        title: query,
-        calories: Math.floor(Math.random()*300)+100,
-        protein: Math.floor(Math.random()*20),
-        carbs: Math.floor(Math.random()*40),
-        fat: Math.floor(Math.random()*15)
-      };
+    if (!query || query.trim().length === 0) throw new Error('Invalid query string');
+    
+    const response = await fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: query.trim() })
+    });
+
+    if (!response.ok) {
+      throw new Error('AI_UNCERTAINTY');
     }
-    throw new Error('Invalid query string');
+
+    const data = await response.json();
+    if (data.error) throw new Error('AI_UNCERTAINTY');
+
+    return {
+      title: data.title || query,
+      calories: data.calories || 0,
+      protein: data.protein || 0,
+      carbs: data.carbs || 0,
+      fat: data.fat || 0
+    };
   }
 };

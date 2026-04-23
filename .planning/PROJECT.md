@@ -11,14 +11,22 @@ The single most important objective is to make fitness easy without hassle — a
 - **Busy Professionals**: Want to eat healthy but don't have time to barcode-scan everything or search for elements.
 - **Gym Goers**: Need macro tracking without the tedious spreadsheet feel.
 
-## Current Milestone: Unassigned
+## Current Milestone: v1.3 (Smart Intelligence & Community)
 
-**Goal:** (Awaiting next cycle planning)
+**Goal:** Enhance the app with AI-driven insights, community sharing, and advanced hydration tracking.
 
 **Target features:**
-- (TBD)
+- AI Nutrition Insights
+- "Snap Circle" Community Feed
+- High-fidelity Hydration Tracking
 
-## Evolution
+<details>
+<summary>Shipped Version: v1.2 (Engagement & Analytics)</summary>
+
+**Status:** App includes streak tracking, meal categorization, and weekly progress charts. Search is powered by real Open Food Facts data.
+**Achievements:** Automated habit tracking, visual calorie trends, and real-world food database integration.
+</details>
+
 <details>
 <summary>Shipped Version: v1.1 (Fullstack Integration)</summary>
 
@@ -37,16 +45,17 @@ The single most important objective is to make fitness easy without hassle — a
 ### Validated
 - ✓ [Landing Page] — Marketing site indicating AI capability
 - ✓ [Web App Shell] — Basic web framework setup (React, Vite) exist in codebase
+- ✓ [AI Food Recognition] — OpenAI Vision integration completed in v1.1
+- ✓ [Meal History] — Cloud-synced logging completed in v1.1
+- ✓ [Engagement Engine] — Streaks and XP completed in v1.2
+- ✓ [Progress Charts] — Weekly calorie analytics completed in v1.2
 
 ### Active
-- [ ] Implement abstract AI Food Recognition (Photo Scan)
-- [ ] Build Gamification Engine (Streaks, Badges, XP)
+- [ ] Implement Smart Hydration (Wave Animations)
+- [ ] Build AI Smart Substitutions ("Smart Swaps")
+- [ ] Develop AI Nutrition Insight Cards
+- [ ] Build "Snap Circle" Community Feed
 - [ ] Implement Offline Mode (Service Workers + Local AI Fallback)
-- [ ] Build Daily Dashboard (Calories, Macros, UI/UX implementation)
-- [ ] Develop Meal History / Log browser
-- [ ] Implement Target & Goal Setting
-- [ ] Implement User Accounts (Email + Google Auth)
-- [ ] Develop Social & Leaderboard features
 
 ### Out of Scope
 - [Native Mobile App] — Platform is web-only website (PWA)

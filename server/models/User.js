@@ -21,6 +21,14 @@ const userSchema = new mongoose.Schema({
   fatGoal: {
     type: Number,
     default: 70
+  },
+  streak: {
+    type: Number,
+    default: 0
+  },
+  lastLogDate: {
+    type: String, // ISO date string YYYY-MM-DD for easy comparison
+    default: null
   }
 });
 

@@ -7,7 +7,6 @@ export const XP_THRESHOLDS = [0, 100, 250, 500, 1000, 2000, 4000, 8000, 15000, 3
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [token, setToken] = useState(null);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
   // Settings State
   const [userSettings, setUserSettings] = useState({
@@ -40,25 +39,25 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const loginSession = (jwtToken, userProfile) => {
-    setToken(jwtToken);
-    const enrichedUser = {
-      ...userProfile,
-      xp: userProfile.xp || 0,
-      level: userProfile.level || 1
+  const loginAsGuest = () => {
+    const guestUser = {
+      email: 'guest@nutrisnap.local',
+      name: 'Guest',
+      xp: 0,
+      level: 1
     };
-    setCurrentUser(enrichedUser);
-    localStorage.setItem('nutrisnap-token', jwtToken);
-    localStorage.setItem('nutrisnap-user', JSON.stringify(enrichedUser));
+    setToken('guest-token');
+    setCurrentUser(guestUser);
+    localStorage.setItem('nutrisnap-token', 'guest-token');
+    localStorage.setItem('nutrisnap-user', JSON.stringify(guestUser));
     
-    // Fetch settings on login
-    fetch(`/api/user/settings?email=${encodeURIComponent(enrichedUser.email)}`)
-      .then(res => res.json())
-      .then(data => {
-        if (!data.error) setUserSettings(data);
-      });
-
-    setIsAuthModalOpen(false);
+    // Set default standard settings locally
+    setUserSettings({
+      dailyCalorieGoal: 2000,
+      proteinGoal: 150,
+      carbsGoal: 200,
+      fatGoal: 70
+    });
   };
 
   const updateUserSettings = async (newSettings) => {
@@ -88,10 +87,6 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(null);
     localStorage.removeItem('nutrisnap-token');
     localStorage.removeItem('nutrisnap-user');
-  };
-
-  const toggleAuthModal = (isOpen) => {
-    setIsAuthModalOpen(isOpen);
   };
 
   // Gamification Engine
@@ -129,10 +124,8 @@ export const AuthProvider = ({ children }) => {
       currentUser, 
       token, 
       isAuthenticated: !!token,
-      loginSession, 
+      loginAsGuest, 
       logoutSession,
-      isAuthModalOpen,
-      toggleAuthModal,
       addXp,
       justLeveledUp,
       clearLevelUp,
