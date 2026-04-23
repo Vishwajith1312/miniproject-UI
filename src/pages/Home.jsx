@@ -25,7 +25,7 @@ import InsightCards from '../components/dashboard/InsightCards';
 import CommunityFeed from '../components/social/CommunityFeed';
 
 export default function Home() {
-  const { isAuthenticated, addXp, userSettings, currentUser } = useAuth();
+  const { isAuthenticated, addXp, userSettings, currentUser, viewMode, setViewMode } = useAuth();
   const { todayMeals, todayCalories, addMeal, deleteMeal } = useMealHistory();
 
   // Mode & Data states
@@ -131,7 +131,7 @@ export default function Home() {
             transition={{ duration: 0.4 }}
             style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
           >
-            {isAuthenticated ? (
+            {isAuthenticated && viewMode === 'app' ? (
               <section style={{ width: '100%', maxWidth: '900px', margin: '20px 0' }}>
                 <InsightCards userEmail={isAuthenticated ? userSettings?.email || 'demo@demo.com' : null} />
                 <div className="dashboard-layout-grid" style={{ display: 'flex', gap: '30px', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -150,7 +150,7 @@ export default function Home() {
                 <CommunityFeed />
               </section>
             ) : (
-              <LandingPage />
+              <LandingPage onGetStarted={() => setViewMode('app')} />
             )}
           </motion.div>
         )}

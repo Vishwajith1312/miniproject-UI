@@ -7,8 +7,8 @@ import Magnet from '../common/Magnet';
 
 export default function Navbar() {
   const { dark, toggleTheme } = useTheme();
-  const { isAuthenticated, currentUser, loginAsGuest } = useAuth();
-  const isLandingMode = !isAuthenticated;
+  const { isAuthenticated, currentUser, loginAsGuest, viewMode, setViewMode } = useAuth();
+  const isMarketingMode = viewMode === 'marketing' || !isAuthenticated;
 
   const getNextThreshold = () => {
     if (!currentUser) return 0;
@@ -19,7 +19,7 @@ export default function Navbar() {
   return (
     <nav
       className="navbar"
-      style={isLandingMode ? {
+      style={isMarketingMode ? {
         background: 'rgba(10, 8, 18, 0.8)',
         borderBottom: '1px solid rgba(255,107,90,0.1)',
         backdropFilter: 'blur(16px)',
@@ -27,20 +27,37 @@ export default function Navbar() {
     >
       <h2
         className="logo"
-        style={isLandingMode ? {
+        onClick={() => setViewMode('marketing')}
+        style={{
+          cursor: 'pointer',
           fontFamily: "'Barlow Condensed', sans-serif",
           fontWeight: 900,
           fontSize: '1.7rem',
           letterSpacing: '0.02em',
           textTransform: 'uppercase',
-        } : {}}
+        }}
       >
         <DecryptedText text="NutriSnap" className="text-gradient" />
       </h2>
 
       <div className="nav-links">
-        <a className="nav-link" style={isLandingMode ? { color: 'rgba(255,248,240,0.7)' } : {}}>Features</a>
-        <a className="nav-link" style={isLandingMode ? { color: 'rgba(255,248,240,0.7)' } : {}}>How it Works</a>
+        {isMarketingMode ? (
+          <>
+            <a className="nav-link" style={{ color: 'rgba(255,248,240,0.7)' }}>Features</a>
+            <a className="nav-link" style={{ color: 'rgba(255,248,240,0.7)' }}>How it Works</a>
+            {isAuthenticated && (
+              <a className="nav-link active" onClick={() => setViewMode('app')} style={{ color: '#FF6B5A', fontWeight: 800, cursor: 'pointer' }}>
+                Back to Dashboard
+              </a>
+            )}
+          </>
+        ) : (
+          <>
+            <a className="nav-link" onClick={() => setViewMode('marketing')} style={{ cursor: 'pointer' }}>Showcase</a>
+            <a className="nav-link active">Dashboard</a>
+            <a className="nav-link">Community</a>
+          </>
+        )}
       </div>
 
       <div className="nav-actions">
@@ -48,13 +65,26 @@ export default function Navbar() {
           onClick={toggleTheme}
           className="theme-toggle"
           title="Toggle Dark Mode"
-          style={isLandingMode ? { color: 'rgba(255,248,240,0.8)' } : {}}
+          style={isMarketingMode ? { color: 'rgba(255,248,240,0.8)' } : {}}
         >
           {dark ? <Sun size={20} /> : <Moon size={20} />}
         </button>
 
         {isAuthenticated ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            {viewMode === 'marketing' && (
+              <button 
+                className="clay-btn" 
+                onClick={() => setViewMode('app')}
+                style={{
+                  fontFamily: "'Barlow Condensed', sans-serif",
+                  padding: '8px 20px',
+                  fontSize: '0.9rem'
+                }}
+              >
+                App Home
+              </button>
+            )}
             {/* Gamification Badge Chip */}
             <div className="clay-chip" style={{ minWidth: '160px', paddingRight: '12px' }}>
               <div style={{ 

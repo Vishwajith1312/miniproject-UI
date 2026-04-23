@@ -138,7 +138,7 @@ function HowStep({ step, title, desc, delay }) {
 /* ─── Main Landing Page ─────────────────────────────────────── */
 
 export default function LandingPage({ onGetStarted }) {
-  const { loginAsGuest } = useAuth();
+  const { loginAsGuest, isAuthenticated, setViewMode } = useAuth();
   const [activeWord, setActiveWord] = useState(0);
   const heroRef = useRef(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
@@ -155,7 +155,11 @@ export default function LandingPage({ onGetStarted }) {
   }, []);
 
   const handleGetStarted = () => {
-    loginAsGuest();
+    if (isAuthenticated) {
+      setViewMode('app');
+    } else {
+      loginAsGuest();
+    }
     if (onGetStarted) onGetStarted();
   };
 
@@ -228,7 +232,7 @@ export default function LandingPage({ onGetStarted }) {
             >
               <Magnet padding={80} magnetStrength={0.25}>
                 <button className="hero-cta-primary" onClick={handleGetStarted} id="hero-cta-start">
-                  Start Tracking Free →
+                  {isAuthenticated ? 'Back to Dashboard' : 'Start Tracking Free →'}
                 </button>
               </Magnet>
               <button className="hero-cta-secondary" onClick={handleGetStarted} id="hero-cta-how">
@@ -525,7 +529,7 @@ export default function LandingPage({ onGetStarted }) {
                 </div>
 
                 <button className="nutrition-preview-cta" onClick={handleGetStarted} id="how-cta-log">
-                  Log This Meal →
+                  {isAuthenticated ? 'Return to Dashboard' : 'Log This Meal →'}
                 </button>
               </div>
             </BorderGlow>
@@ -559,7 +563,7 @@ export default function LandingPage({ onGetStarted }) {
               onClick={handleGetStarted}
               id="final-cta-start"
             >
-              🚀 Start Now — It's Free
+              {isAuthenticated ? '🚀 Back to App' : "🚀 Start Now — It's Free"}
             </button>
           </Magnet>
         </motion.div>

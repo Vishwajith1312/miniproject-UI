@@ -18,6 +18,7 @@ export const AuthProvider = ({ children }) => {
   
   // Gamification Flags
   const [justLeveledUp, setJustLeveledUp] = useState(false);
+  const [viewMode, setViewMode] = useState('marketing'); // 'app' | 'marketing'
 
   // Initial Sync from Backend and Local
   useEffect(() => {
@@ -34,8 +35,14 @@ export const AuthProvider = ({ children }) => {
         .then(res => res.json())
         .then(data => {
           if (!data.error) setUserSettings(data);
+          setViewMode('app');
         })
-        .catch(err => console.error('Settings Sync Error:', err));
+        .catch(err => {
+          console.error('Settings Sync Error:', err);
+          setViewMode('app');
+        });
+    } else {
+      setViewMode('marketing');
     }
   }, []);
 
@@ -50,6 +57,7 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(guestUser);
     localStorage.setItem('nutrisnap-token', 'guest-token');
     localStorage.setItem('nutrisnap-user', JSON.stringify(guestUser));
+    setViewMode('app');
     
     // Set default standard settings locally
     setUserSettings({
@@ -130,7 +138,9 @@ export const AuthProvider = ({ children }) => {
       justLeveledUp,
       clearLevelUp,
       userSettings,
-      updateUserSettings
+      updateUserSettings,
+      viewMode,
+      setViewMode
     }}>
       {children}
     </AuthContext.Provider>
