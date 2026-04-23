@@ -1,6 +1,15 @@
 # Project Roadmap — Milestone v1.2: Engagement & Analytics
 
-- [x] **Phase 11: Daily Streaks**
+## Project Standards
+- [x] **Git Commit Standards**
+  - **Goal:** Enforce Conventional Commits with Phase IDs and clear action types (fix, feat, debug).
+  - **Status:** Integrated into `GEMINI.md` and `CONVENTIONS.md`.
+
+- [x] **Debug Session Standards**
+  - **Goal:** Use scientific method with subagent isolation and standardized `.planning/debug/` documentation.
+  - **Status:** Established via `/gsd:debug` workflow.
+
+- [x] **Daily Streaks**
   - **Goal:** Track and display consecutive daily logging streaks on the dashboard.
   - **Requirements:** STREAK-01, STREAK-02, STREAK-03
 

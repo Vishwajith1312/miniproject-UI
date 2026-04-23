@@ -32,6 +32,13 @@
 | Event handlers | camelCase with verb | `handleScan`, `startCamera` |
 | Files | PascalCase for components, lowercase for styles | `App.jsx`, `style.css` |
 
+## Git Conventions
+
+- Follow **Conventional Commits** specification.
+- Use **Phase IDs** in scopes for project work (e.g., `feat(phase-1): ...`).
+- Use **Debug** scope for fixing session issues (e.g., `fix(debug): ...`).
+- See detailed standards in `.planning/debug/git-commit-standards.md`.
+
 ## Patterns
 
 ### State Management
